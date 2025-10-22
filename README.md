@@ -47,13 +47,32 @@ docker run --rm  -v "${PWD}\data:/app/data"  -v "${PWD}\model:/app/model"  -v "$
 
 ## Tests
 
-This repo includes a focused test to ensure `score_csv.py` fails accordingly when the input CSV is missing any required feature (as defined in `model/manifest.json`).
+This repo includes tests to:
+
+- Ensure `score_csv.py` fails accordingly when the input CSV is missing any required feature (as defined in `model/manifest.json`).
+- Confirm drift level using the population stability index (PSI)
 
 ### How to run
 1. Activate your virtual environment.
-2. Install pytest: `python -m pip install pytest`
+2. Check pytest is already installed.
 3. From the repo root, run:
 
+##### Scorer:
 ```bash
-python -m pytest -q tests/test_scorer_csv.py
+pytest -q -s tests/test_scorer.py::test_missing_feature_returns_error
+```
+
+##### Drift:
+```bash
+# Basic PSI unit test
+pytest -q -s tests/test_drift.py::test_drift_psi_calculation_basic
+
+# PSI < 0.1
+pytest -q -s tests/test_drift.py::test_drift_no_drift_detected_when_data_similar
+
+# Moderate drift
+pytest -q -s tests/test_drift.py::test_drift_warning_zone_moderate_drift
+
+# Strong drift psi > 0.25
+pytest -q -s tests/test_drift.py::test_drift_detected_when_significant_shift
 ```

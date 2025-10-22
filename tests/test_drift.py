@@ -19,7 +19,7 @@ from test_utils import (
     generate_synthetic_data_with_drift,
 )
 
-@pytest.mark.slow
+
 def test_drift_no_drift_detected_when_data_similar():
     """
     checks for PSI < 0.1. 
@@ -65,34 +65,32 @@ def test_drift_detected_when_significant_shift():
     )
     psi_scores = calculate_psi_per_feature(training_df, synthetic_df, features)
 
-    # Pasa si hay al menos una feature con drift fuerte
     assert any(v > 0.25 for v in psi_scores.values()), f"PSI: {psi_scores}"
 
 
 
 def test_drift_warning_zone_moderate_drift():
     """
-    checks warninz zone of pse (0.1 < PSI <= 0.25).
+    checks warning zone of psi (0.1 < PSI <= 0.25).
     """
     training_df = load_training_df()
     features = load_manifest_features()
 
-    # Elegir 3 features de mayor varianza (más “estables” al medir PSI)
     stds = training_df[features].std(numeric_only=True).fillna(0.0)
     drift_features = stds.sort_values(ascending=False).head(3).index.tolist()
 
     synthetic_df = generate_synthetic_data_with_drift(
         reference_df=training_df,
         features=features,
-        n_samples=800,       # más muestras = bins más estables
-        drift_strength=0.18, # moderado realista
+        n_samples=800,      
+        drift_strength=0.18,
         drift_features=drift_features,
     )
 
-    # Usamos un pelín menos de bins para reducir sensibilidad
+    
     psi_scores = calculate_psi_per_feature(training_df, synthetic_df, features, bins=8)
 
-    # Tolerancia numérica mínima por flotantes
+
     EPS = 0.005
     features_warning  = {f: psi for f, psi in psi_scores.items() if 0.1 < psi <= 0.25 + EPS}
     features_critical = {f: psi for f, psi in psi_scores.items() if psi > 0.25 + EPS}
